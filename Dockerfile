@@ -14,7 +14,7 @@ COPY scripts/third-party-notices.sh scripts/
 RUN sh scripts/third-party-notices.sh npm > /notices-npm.md
 
 # ---- server (static, CGO-free binary; cross-compiled, no emulation) ----
-FROM --platform=$BUILDPLATFORM golang:1.27-alpine@sha256:eb61c3873c97416fff0116553fff65d67a3549f72e11d9758849a689cdd8b523 AS build
+FROM --platform=$BUILDPLATFORM golang:1.27-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS build
 ARG TARGETOS TARGETARCH
 ARG VERSION=dev
 WORKDIR /src
