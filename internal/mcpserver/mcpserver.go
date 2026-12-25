@@ -136,6 +136,7 @@ func NewHandler(svc *hoard.Service, agent *ai.Agent, version string, maxFileByte
 	t.addDeliveryTools(srv) // delivery.go: repository audit and sync, atlases, derivatives, engine hints
 	t.addLibraryTools(srv)  // library.go: duplicates, similarity, colours, imports
 	t.addHistoryTools(srv)  // history.go: activity feed, lineage and recipes
+	t.addVersionTools(srv)  // versions.go: version history of replaced files
 	t.addPrompts(srv)       // prompts.go: ready-made workflows as MCP prompts
 
 	return mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return srv },

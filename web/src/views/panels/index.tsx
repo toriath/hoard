@@ -7,6 +7,7 @@ import { RepoPanel } from './ProjectRepo'
 import { ProjectRequestsPanel } from './ProjectRequests'
 import { ReviewPanel } from './Review'
 import { SimilarPanel } from './Similar'
+import { VersionsPanel } from './Versions'
 
 // Extension slots: each feature area owns one panel file. A panel renders
 // nothing when it has nothing to say.
@@ -27,12 +28,13 @@ export function AssetPanelsTop(p: AssetPanelProps) {
   )
 }
 
-/** Above the technical info: lineage, similar assets, history. */
+/** Above the technical info: lineage, similar assets, versions, history. */
 export function AssetPanelsBottom(p: AssetPanelProps) {
   return (
     <>
       <LineagePanel {...p} />
       <SimilarPanel {...p} />
+      <VersionsPanel {...p} />
       <HistoryPanel {...p} />
     </>
   )

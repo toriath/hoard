@@ -358,20 +358,26 @@ func (s *Server) serveFile(w http.ResponseWriter, r *http.Request, id, filename 
 		return err
 	}
 	defer fh.Close()
+	return s.serveOpened(w, r, fh, f.Mime, f.SHA256, f.Filename, attachment)
+}
+
+// serveOpened streams an opened stored file (or version) with the fixed
+// headers described at serveFile.
+func (s *Server) serveOpened(w http.ResponseWriter, r *http.Request, fh *os.File, mimeType, sha, filename string, attachment bool) error {
 	st, err := fh.Stat()
 	if err != nil {
 		return err
 	}
 	h := w.Header()
-	h.Set("Content-Type", f.Mime)
+	h.Set("Content-Type", mimeType)
 	h.Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; sandbox")
-	h.Set("ETag", `"`+f.SHA256[:32]+`"`)
+	h.Set("ETag", `"`+sha[:32]+`"`)
 	h.Set("Cache-Control", "private, no-cache")
 	disp := "inline"
 	if attachment {
 		disp = "attachment"
 	}
-	h.Set("Content-Disposition", mime.FormatMediaType(disp, map[string]string{"filename": f.Filename}))
+	h.Set("Content-Disposition", mime.FormatMediaType(disp, map[string]string{"filename": filename}))
 	http.ServeContent(w, r, "", st.ModTime(), fh)
 	return nil
 }
