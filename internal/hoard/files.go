@@ -136,6 +136,7 @@ func (s *Service) AddFile(ctx context.Context, assetID, filename string, r io.Re
 	// on a case-insensitive dataset both names are one directory entry, so
 	// keeping two index rows would let one delete the other's content.
 	var replaced []string // ids of the rows this upload supersedes
+	var archived []*FileVersion
 	exists := false
 	for _, old := range a.Files {
 		if !strings.EqualFold(old.Filename, filename) {
@@ -143,11 +144,28 @@ func (s *Service) AddFile(ctx context.Context, assetID, filename string, r io.Re
 		}
 		replaced = append(replaced, old.ID)
 		exists = true
+		// Different content: keep the old bytes as a version (versions.go).
+		if old.SHA256 != sum {
+			if v, err := s.archiveFile(assetID, old, filepath.Join(dir, old.Filename)); err != nil {
+				s.log.Warn("keep earlier version", "asset", assetID, "file", old.Filename, "err", err)
+			} else {
+				archived = append(archived, v)
+			}
+		}
 		if old.Filename != filename {
 			_ = os.Remove(filepath.Join(dir, old.Filename))
 		}
 	}
+	var pruned []string
+	discardArchived := func() {
+		ids := make([]string, len(archived))
+		for i, v := range archived {
+			ids[i] = v.ID
+		}
+		s.removeVersionDirs(assetID, ids)
+	}
 	if err := os.Rename(tmpPath, dst); err != nil {
+		discardArchived()
 		return nil, err
 	}
 	_ = os.Chmod(dst, 0o640)
@@ -162,6 +180,13 @@ func (s *Service) AddFile(ctx context.Context, assetID, filename string, r io.Re
 				return err
 			}
 			res.Replaced = true
+		}
+		for _, v := range archived {
+			drop, err := insertVersion(ctx, tx, assetID, v, ActorFrom(ctx).String())
+			if err != nil {
+				return err
+			}
+			pruned = append(pruned, drop...)
 		}
 		if _, err := tx.ExecContext(ctx, `INSERT INTO asset_files(id, asset_id, filename, mime, size, sha256, width, height, created_at)
 			VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)`, f.ID, assetID, f.Filename, f.Mime, f.Size, f.SHA256, f.Width, f.Height, f.CreatedAt); err != nil {
@@ -213,11 +238,13 @@ func (s *Service) AddFile(ctx context.Context, assetID, filename string, r io.Re
 		return reindex(ctx, tx, assetID)
 	})
 	if err != nil {
+		discardArchived()
 		if !exists { // do not leave a file behind that the index does not know
 			_ = os.Remove(dst)
 		}
 		return nil, err
 	}
+	s.removeVersionDirs(assetID, pruned)
 
 	if res.Replaced { // derivatives of the old content are stale
 		s.removeDerived(assetID)

@@ -22,6 +22,11 @@ Errors have one shape:
 | `POST /assets/{id}/files` | Add files (`multipart/form-data`, `file` parts). Same name replaces |
 | `PUT /assets/{id}/files/{filename}` | Add one file from the raw request body: `curl -T sword.png …` |
 | `DELETE /assets/{id}/files/{fileId}` | Remove a file |
+| `GET /assets/{id}/versions` | Earlier contents of replaced files, newest replacement first: `{ "items": [{ id, filename, mime, size, sha256, width, height, kind, created_at, replaced_at, replaced_by }], "limit_per_file": 20 }`. A file uploaded again under the same name with different content leaves a version; identical content does not |
+| `GET /assets/{id}/versions/{versionId}/raw` | The bytes of a version (same fixed headers as `raw`; `?download=1` for an attachment) |
+| `GET /assets/{id}/versions/{versionId}/compare` | The version against the file with its name now: `identical`, `size_delta`, `resized`, `current` (absent when no such file exists) and a `summary` |
+| `POST /assets/{id}/versions/{versionId}/restore` | Make the version current again (the current content becomes a version; the file gets a new id). Returns the asset |
+| `DELETE /assets/{id}/versions/{versionId}` | Remove one version from disk. Returns the remaining list |
 | `POST /assets/{id}/files/{fileId}/primary` | Make a file the primary one |
 | `GET /assets/{id}/raw/{filename}` | File content, with range support; `?download=1` forces a download |
 | `GET /assets/{id}/download` | The file, or a zip when the asset has several |

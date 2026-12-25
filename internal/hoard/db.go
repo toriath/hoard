@@ -340,6 +340,24 @@ CREATE INDEX activity_asset ON activity(asset_id, seq);
 	// 3: the authenticated identity (user, channel, token) that submitted a
 	// candidate, without the caller-chosen agent label, for the self-review rule.
 	`ALTER TABLE request_submissions ADD COLUMN submitted_key TEXT NOT NULL DEFAULT '';`,
+	// 4: earlier contents of files that were replaced under the same asset
+	// (versions.go). The bytes live in assets/<id>/versions/<version id>/.
+	`
+CREATE TABLE file_versions (
+	id          TEXT PRIMARY KEY,
+	asset_id    TEXT NOT NULL REFERENCES assets(id) ON DELETE CASCADE,
+	filename    TEXT NOT NULL,
+	mime        TEXT NOT NULL DEFAULT '',
+	size        INTEGER NOT NULL DEFAULT 0,
+	sha256      TEXT NOT NULL,
+	width       INTEGER NOT NULL DEFAULT 0,
+	height      INTEGER NOT NULL DEFAULT 0,
+	created_at  TEXT NOT NULL,  -- when this content was stored
+	replaced_at TEXT NOT NULL,  -- when newer content took its place
+	replaced_by TEXT NOT NULL DEFAULT ''  -- display form of the actor
+);
+CREATE INDEX file_versions_asset ON file_versions(asset_id, replaced_at);
+`,
 }
 
 func (s *Service) migrate() error {

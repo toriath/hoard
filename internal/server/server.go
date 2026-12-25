@@ -113,8 +113,9 @@ func New(svc *hoard.Service, agent *ai.Agent, cfg config.Config, log *slog.Logge
 	s.routesBrief(api, pub) // routes_brief.go
 	s.routesWork(api, pub)  // routes_work.go
 	s.routesDelivery(api, pub)
-	s.routesLibrary(api, pub) // routes_library.go
-	s.routesHistory(api, pub) // routes_history.go
+	s.routesLibrary(api, pub)  // routes_library.go
+	s.routesHistory(api, pub)  // routes_history.go
+	s.routesVersions(api, pub) // routes_versions.go
 
 	// Signed, expiring links handed out to agents (no session or token needed).
 	pub("GET /api/v1/dl/{id}/{filename}", s.handleSignedDownload)
